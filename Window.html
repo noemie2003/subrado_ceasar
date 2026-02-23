@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Window Events Quest</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+    }
+
+    /* Loading Overlay */
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      transition: opacity 0.8s;
+    }
+    #loading.hidden { opacity: 0; pointer-events: none; }
+    #loading h2 { font-size: 1.5rem; margin-bottom: 1rem; color: #fff; }
+    .load-bar { width: 200px; height: 12px; background: #333; border-radius: 6px; overflow: hidden; }
+    .load-fill { height: 100%; width: 0; background: #4cc9f0; border-radius: 6px; animation: fill 1.5s ease forwards; }
+    @keyframes fill { to { width: 100%; } }
+
+    /* Progress Bar */
+    #progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 5px;
+      width: 0%;
+      background: #4cc9f0;
+      z-index: 100;
+      transition: width 0.1s;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      top: 12px; right: 12px;
+      background: rgba(0,0,0,0.7);
+      border: 1px solid #4cc9f0;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      line-height: 1.8;
+      z-index: 100;
+    }
+    #hud span { color: #4cc9f0; font-weight: bold; }
+
+    /* Boss Banner */
+    #boss-banner {
+      position: fixed;
+      top: 60px; left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: #e63946;
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 0.95rem;
+      z-index: 100;
+      transition: transform 0.4s;
+    }
+    #boss-banner.show { transform: translateX(-50%) translateY(0); }
+
+    /* Sections */
+    section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 24px;
+      text-align: center;
+    }
+
+    /* Hero */
+    #hero { background: #16213e; }
+    #hero h1 { font-size: 2.5rem; margin-bottom: 0.5rem; }
+    #hero p { color: #aaa; margin-bottom: 1.5rem; }
+    .btn {
+      background: #4cc9f0;
+      color: #000;
+      border: none;
+      padding: 12px 28px;
+      font-size: 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn:hover { background: #3ab5db; }
+
+    /* Level sections */
+    .level {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.6s, transform 0.6s;
+    }
+    .level.unlocked { opacity: 1; transform: translateY(0); }
+
+    .level h2 { font-size: 1.6rem; margin-bottom: 0.5rem; }
+    .level .tag { color: #4cc9f0; font-size: 0.85rem; margin-bottom: 0.8rem; }
+    .level p { color: #bbb; max-width: 500px; line-height: 1.6; }
+    .icon { font-size: 3rem; margin-bottom: 1rem; }
+
+    #level-1 { background: #0f3460; }
+    #level-2 { background: #1a0a3e; }
+    #level-3 { background: #0a3e1a; }
+    #level-4 { background: #3e1a0a; }
+    #level-5 { background: #1a1a0a; }
+    #boss   { background: #2a0000; }
+
+    #boss h2 { font-size: 2rem; color: #e63946; margin-bottom: 0.5rem; }
+    #boss p { color: #bbb; max-width: 500px; line-height: 1.6; margin-bottom: 1.5rem; }
+    .hp-bar { width: 280px; height: 16px; background: #333; border-radius: 8px; overflow: hidden; margin: 1rem auto; }
+    .hp-fill { height: 100%; width: 100%; background: #e63946; transition: width 2s ease; }
+
+    /* Two-column layout for desktop */
+    .level-inner { max-width: 600px; width: 100%; }
+    @media (min-width: 768px) {
+      .level-inner {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        text-align: left;
+        align-items: center;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading">
+  <h2>⏳ Loading your quest…</h2>
+  <div class="load-bar"><div class="load-fill"></div></div>
+</div>
+
+<!-- Progress Bar -->
+<div id="progress"></div>
+
+<!-- HUD -->
+<div id="hud">
+  Width: <span id="w">—</span><br>
+  Height: <span id="h">—</span><br>
+  Device: <span id="device">—</span>
+</div>
+
+<!-- Boss Banner -->
+<div id="boss-banner">⚠️ Boss Approaching!</div>
+
+<!-- Hero -->
+<section id="hero">
+  <h1>⚔️ Window Events Quest</h1>
+  <p>Scroll down to unlock each level</p>
+  <a href="#level-1" class="btn">Start Quest</a>
+</section>
+
+<!-- Level 1 -->
+<section class="level" id="level-1">
+  <div class="level-inner">
+    <div>
+      <div class="tag">LEVEL 1</div>
+      <h2>🏰 Load Event</h2>
+      <p>The <code>window.load</code> event fires when the full page has loaded. It triggered the loading screen you just saw.</p>
+    </div>
+    <div class="icon">📦</div>
+  </div>
+</section>
+
+<!-- Level 2 -->
+<section class="level" id="level-2">
+  <div class="level-inner">
+    <div>
+      <div class="tag">LEVEL 2</div>
+      <h2>🔄 Resize Event</h2>
+      <p>The <code>window.resize</code> event fires when you resize the window. The HUD updates live — try it! It uses <strong>debounce</strong> to prevent lag.</p>
+    </div>
+    <div class="icon">📐</div>
+  </div>
+</section>
+
+<!-- Level 3 -->
+<section class="level" id="level-3">
+  <div class="level-inner">
+    <div>
+      <div class="tag">LEVEL 3</div>
+      <h2>📜 Scroll Event</h2>
+      <p>The <code>window.scroll</code> event fills the top progress bar and unlocks sections as you scroll. It uses <strong>throttle</strong> to run at most once per 16ms.</p>
+    </div>
+    <div class="icon">⬇️</div>
+  </div>
+</section>
+
+<!-- Level 4 -->
+<section class="level" id="level-4">
+  <div class="level-inner">
+    <div>
+      <div class="tag">LEVEL 4</div>
+      <h2>⚡ Throttle vs Debounce</h2>
+      <p><strong>Throttle</strong>: runs at most once per time interval — great for scroll. <strong>Debounce</strong>: waits until events stop firing — great for resize.</p>
+    </div>
+    <div class="icon">⚖️</div>
+  </div>
+</section>
+
+<!-- Level 5 -->
+<section class="level" id="level-5">
+  <div class="level-inner">
+    <div>
+      <div class="tag">LEVEL 5</div>
+      <h2>📱 Responsive Layout</h2>
+      <p>Below 768px = Mobile. 768–1024px = Tablet. Above = Desktop. Check the HUD and notice the layout shifts to 2 columns on wider screens.</p>
+    </div>
+    <div class="icon">🖥️</div>
+  </div>
+</section>
+
+<!-- Boss -->
+<section class="level" id="boss">
+  <div class="icon">👾</div>
+  <h2>⚠️ Final Boss!</h2>
+  <p>You've mastered all Window Events. Defeat the Event Loop Demon to complete your quest!</p>
+  <div class="hp-bar"><div class="hp-fill" id="hp"></div></div>
+  <button class="btn" onclick="defeatBoss()">⚔️ Defeat Boss</button>
+</section>
+
+<script>
+  // --- Utilities ---
+  function throttle(fn, ms) {
+    let last = 0;
+    return (...args) => {
+      const now = Date.now();
+      if (now - last >= ms) { last = now; fn(...args); }
+    };
+  }
+
+  function debounce(fn, ms) {
+    let t;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+  }
+
+  // --- LOAD EVENT ---
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('loading').classList.add('hidden');
+      updateHUD();
+    }, 1800);
+  });
+
+  // --- HUD ---
+  function updateHUD() {
+    const w = window.innerWidth;
+    document.getElementById('w').textContent = w + 'px';
+    document.getElementById('h').textContent = window.innerHeight + 'px';
+    document.getElementById('device').textContent =
+      w < 768 ? 'Mobile' : w < 1024 ? 'Tablet' : 'Desktop';
+  }
+
+  // --- RESIZE EVENT (debounced) ---
+  window.addEventListener('resize', debounce(updateHUD, 150));
+
+  // --- SCROLL EVENT (throttled) ---
+  const levels = document.querySelectorAll('.level');
+  let bossBannerShown = false;
+
+  window.addEventListener('scroll', throttle(() => {
+    const scrolled = window.scrollY;
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const pct = scrolled / total;
+
+    // Progress bar
+    document.getElementById('progress').style.width = (pct * 100) + '%';
+
+    // Boss banner at 70%
+    if (pct >= 0.7 && !bossBannerShown) {
+      bossBannerShown = true;
+      document.getElementById('boss-banner').classList.add('show');
+      setTimeout(() => document.getElementById('boss-banner').classList.remove('show'), 3000);
+    }
+
+    // Unlock sections
+    levels.forEach(el => {
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.85) {
+        el.classList.add('unlocked');
+      }
+    });
+  }, 16));
+
+  // --- Boss defeat ---
+  function defeatBoss() {
+    document.getElementById('hp').style.width = '0%';
+    setTimeout(() => alert('🏆 You Win! Quest Complete!'), 2100);
+  }
+
+  updateHUD();
+</script>
+</body>
+</html>
