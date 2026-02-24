@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cipher Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0a1a;
+    --card: #160f2e;
+    --violet: #8b5cf6;
+    --violet2: #a78bfa;
+    --violet3: #c4b5fd;
+    --lavender: #ede9fe;
+    --pink: #e879f9;
+    --glow: rgba(139, 92, 246, 0.35);
+    --border: rgba(139, 92, 246, 0.25);
+    --text: #f5f3ff;
+    --muted: rgba(196, 181, 253, 0.5);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    overflow: hidden;
+    position: relative;
+  }
+
+  body::before, body::after {
+    content: '';
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    animation: drift 8s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  body::before {
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(139,92,246,0.18), transparent 70%);
+    top: -100px; left: -100px;
+  }
+  body::after {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(232,121,249,0.12), transparent 70%);
+    bottom: -80px; right: -80px;
+    animation-delay: -4s;
+  }
+
+  @keyframes drift {
+    from { transform: translate(0,0) scale(1); }
+    to   { transform: translate(40px, 30px) scale(1.08); }
+  }
+
+  .particles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    width: 3px; height: 3px;
+    background: var(--violet2);
+    border-radius: 50%;
+    opacity: 0;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+    10%  { opacity: 0.6; }
+    90%  { opacity: 0.3; }
+    100% { transform: translateY(-20px) scale(1); opacity: 0; }
+  }
+
+  .card {
+    position: relative;
+    width: 480px;
+    background: var(--card);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    padding: 40px 36px 36px;
+    box-shadow:
+      0 0 0 1px rgba(139,92,246,0.08),
+      0 20px 60px rgba(0,0,0,0.5),
+      inset 0 1px 0 rgba(196,181,253,0.1);
+    animation: slideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(30px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 20%; right: 20%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--violet), var(--pink), var(--violet), transparent);
+    border-radius: 0 0 4px 4px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--violet2);
+    background: rgba(139,92,246,0.1);
+    border: 1px solid rgba(139,92,246,0.2);
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  h1 span {
+    background: linear-gradient(135deg, var(--violet2), var(--pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .toggle-wrap {
+    display: flex;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .toggle-pill {
+    position: absolute;
+    top: 4px; bottom: 4px;
+    width: calc(50% - 4px);
+    background: linear-gradient(135deg, var(--violet), #7c3aed);
+    border-radius: 10px;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 0 20px var(--glow);
+  }
+
+  .toggle-pill.right { transform: translateX(calc(100% + 8px)); }
+
+  .toggle-btn {
+    flex: 1;
+    padding: 11px;
+    border: none;
+    background: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 2px;
+    cursor: pointer;
+    position: relative;
+    z-index: 1;
+    transition: color 0.2s;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .toggle-btn.active { color: white; }
+
+  .field { margin-bottom: 18px; }
+
+  .field-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--violet3);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .field-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  textarea, input[type="number"] {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+    outline: none;
+    transition: all 0.2s;
+    resize: none;
+  }
+
+  textarea::placeholder, input::placeholder {
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  textarea:focus, input:focus {
+    border-color: rgba(139,92,246,0.5);
+    background: rgba(139,92,246,0.06);
+    box-shadow: 0 0 0 3px rgba(139,92,246,0.1);
+  }
+
+  textarea { height: 100px; }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .shift-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .shift-row input { flex: 1; }
+
+  .shift-hint {
+    font-size: 10px;
+    color: var(--muted);
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--violet) 0%, #7c3aed 50%, var(--pink) 100%);
+    background-size: 200% 200%;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: white;
+    cursor: pointer;
+    margin: 6px 0 20px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+    box-shadow: 0 4px 24px rgba(139,92,246,0.3);
+    animation: gradShift 4s ease infinite;
+  }
+
+  @keyframes gradShift {
+    0%, 100% { background-position: 0% 50%; }
+    50%       { background-position: 100% 50%; }
+  }
+
+  .btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(139,92,246,0.45); }
+  .btn:hover::before { opacity: 1; }
+  .btn:active { transform: translateY(0); }
+
+  .output-area { position: relative; }
+
+  .output-field {
+    width: 100%;
+    height: 100px;
+    background: rgba(139,92,246,0.06);
+    border: 1px solid rgba(139,92,246,0.2);
+    border-radius: 12px;
+    padding: 14px 48px 14px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--violet3);
+    resize: none;
+    outline: none;
+    transition: all 0.3s;
+  }
+
+  .copy-btn {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    background: rgba(139,92,246,0.15);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--violet2);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .copy-btn:hover { background: rgba(139,92,246,0.25); color: white; }
+
+  @keyframes resultFlash {
+    0%   { box-shadow: 0 0 0 3px rgba(139,92,246,0.4); }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+
+  .output-field.flash { animation: resultFlash 0.6s ease-out; }
+
+  .footer {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 20px;
+  }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--border); }
+  .dot.active { background: var(--violet2); }
+</style>
+</head>
+<body>
+
+<div class="particles" id="particles"></div>
+
+<div class="card">
+  <div class="header">
+    <div class="tag">IAS 101 · CRYPTOGRAPHY</div>
+    <h1>CIPHER <span>LAB</span></h1>
+  </div>
+
+  <div class="toggle-wrap">
+    <div class="toggle-pill" id="pill"></div>
+    <button class="toggle-btn active" id="encBtn" onclick="setMode('encrypt')">ENCRYPT</button>
+    <button class="toggle-btn" id="decBtn" onclick="setMode('decrypt')">DECRYPT</button>
+  </div>
+
+  <div class="field">
+    <div class="field-label">Message Input</div>
+    <textarea id="inputText" placeholder="Type your message here..."></textarea>
+  </div>
+
+  <div class="field">
+    <div class="field-label">Shift Key</div>
+    <div class="shift-row">
+      <input type="number" id="shiftKey" placeholder="e.g. 3" min="1" max="25" value="3">
+      <span class="shift-hint">1 – 25</span>
+    </div>
+  </div>
+
+  <button class="btn" onclick="process()">⟢ &nbsp; PROCESS</button>
+
+  <div class="field output-area">
+    <div class="field-label">Output</div>
+    <textarea class="output-field" id="output" placeholder="Result appears here..." readonly></textarea>
+    <button class="copy-btn" onclick="copyOutput()">COPY</button>
+  </div>
+
+  <div class="footer">
+    <div class="dot active"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+</div>
+
+<script>
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = (6 + Math.random() * 10) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    p.style.width = p.style.height = (2 + Math.random() * 3) + 'px';
+    container.appendChild(p);
+  }
+
+  let mode = 'encrypt';
+
+  function setMode(m) {
+    mode = m;
+    const pill = document.getElementById('pill');
+    const encBtn = document.getElementById('encBtn');
+    const decBtn = document.getElementById('decBtn');
+    if (m === 'encrypt') {
+      pill.classList.remove('right');
+      encBtn.classList.add('active');
+      decBtn.classList.remove('active');
+    } else {
+      pill.classList.add('right');
+      decBtn.classList.add('active');
+      encBtn.classList.remove('active');
+    }
+  }
+
+  function process() {
+    var text = document.getElementById('inputText').value;
+    var shift = parseInt(document.getElementById('shiftKey').value);
+    var result = '';
+
+    if (!text) { alert('Please enter a message.'); return; }
+    if (isNaN(shift) || shift < 1 || shift > 25) { alert('Shift key must be between 1 and 25.'); return; }
+
+    if (mode === 'decrypt') shift = 26 - shift;
+
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (c >= 'A' && c <= 'Z') {
+        result += String.fromCharCode(((c.charCodeAt(0) - 65 + shift) % 26) + 65);
+      } else if (c >= 'a' && c <= 'z') {
+        result += String.fromCharCode(((c.charCodeAt(0) - 97 + shift) % 26) + 97);
+      } else {
+        result += c;
+      }
+    }
+
+    const out = document.getElementById('output');
+    out.value = result;
+    out.classList.remove('flash');
+    void out.offsetWidth;
+    out.classList.add('flash');
+  }
+
+  function copyOutput() {
+    const text = document.getElementById('output').value;
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(() => {
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'DONE!';
+      setTimeout(() => btn.textContent = 'COPY', 1500);
+    });
+  }
+</script>
+</body>
+</html>
